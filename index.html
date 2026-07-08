@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>XPath Compass — chart the DOM</title>
+<meta name="description" content="A Chrome extension for QA and automation engineers. Click any element, get solid human-readable XPath and CSS selectors — with shadow DOM support, Playwright locators, and copy-as-code." />
+<link rel="icon" href="assets/icon48.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #1B2340;
+    --navy-deep: #141A31;
+    --brass: #C08A3E;
+    --brass-dark: #9C6F2E;
+    --parchment: #F7F3E9;
+    --paper: #FFFDF8;
+    --teal: #2FA0A6;
+    --ink: #262C46;
+    --slate: #767C99;
+    --line: #E6DDC8;
+    --display: "Fraunces", Georgia, serif;
+    --body: "Archivo", -apple-system, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--parchment);
+  }
+  a { color: var(--brass-dark); }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  /* eyebrow: map-legend style section labels */
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--brass-dark);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .eyebrow::after { content: ""; flex: 0 0 48px; height: 1px; background: var(--brass); opacity: 0.5; }
+
+  /* ============ hero: the chart ============ */
+  .hero {
+    position: relative;
+    background: var(--navy);
+    color: var(--parchment);
+    overflow: hidden;
+    border-bottom: 4px solid var(--brass);
+  }
+  .hero svg.terrain {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .hero-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 0.9fr;
+    gap: 48px;
+    align-items: center;
+    padding: 88px 0 96px;
+  }
+  .hero .coords {
+    position: absolute;
+    top: 20px;
+    right: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: rgba(247,243,233,0.38);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .brand img { width: 56px; height: 56px; }
+  .brand .name {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(34px, 4.6vw, 52px);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    max-width: 15ch;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--brass);
+  }
+  .hero p.lede {
+    margin-top: 18px;
+    font-size: 17px;
+    color: rgba(247,243,233,0.78);
+    max-width: 46ch;
+  }
+  .cta-row { display: flex; gap: 14px; margin-top: 34px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    display: inline-block;
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+    border-radius: 8px;
+    padding: 13px 26px;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .btn-primary { background: var(--brass); color: var(--navy); }
+  .btn-primary:hover { background: #D19A4E; transform: translateY(-1px); }
+  .btn-ghost {
+    color: var(--parchment);
+    border: 1px solid rgba(247,243,233,0.35);
+  }
+  .btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
+  .cta-note {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: rgba(247,243,233,0.5);
+    width: 100%;
+  }
+
+  /* screenshot plate */
+  .plate {
+    position: relative;
+    background: var(--navy-deep);
+    border: 1px solid rgba(192,138,62,0.55);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+  }
+  .plate-caption {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(247,243,233,0.45);
+    padding: 8px 4px 2px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .plate .slot {
+    aspect-ratio: 16 / 11;
+    border: 1px dashed rgba(247,243,233,0.25);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    color: rgba(247,243,233,0.45);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .plate .slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+
+  /* ============ legend: features ============ */
+  section { padding: 84px 0; }
+  .section-head { margin-bottom: 40px; }
+  h2 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(26px, 3.2vw, 34px);
+    margin-top: 12px;
+    letter-spacing: -0.01em;
+  }
+  .legend {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .legend-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 24px;
+    padding: 22px 28px;
+    border-bottom: 1px solid var(--line);
+    align-items: baseline;
+  }
+  .legend-row:last-child { border-bottom: none; }
+  .legend-key {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+  .swatch {
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    flex: 0 0 auto;
+  }
+  .legend-row h3 { font-family: var(--body); font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+  .legend-row p { font-size: 14.5px; color: var(--slate); max-width: 62ch; }
+  .legend-row code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: rgba(192,138,62,0.1);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--brass-dark);
+    word-break: break-all;
+  }
+
+  /* ============ route: how it works ============ */
+  .route { position: relative; }
+  .route-line {
+    position: absolute;
+    left: 13px;
+    top: 10px;
+    bottom: 10px;
+    width: 0;
+    border-left: 2px dashed var(--brass);
+    opacity: 0.55;
+  }
+  .waypoint {
+    position: relative;
+    padding: 0 0 40px 52px;
+  }
+  .waypoint:last-child { padding-bottom: 0; }
+  .waypoint::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--parchment);
+    border: 2px solid var(--brass);
+  }
+  .waypoint::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+  .waypoint h3 { font-family: var(--body); font-weight: 600; font-size: 17px; }
+  .waypoint p { color: var(--slate); font-size: 15px; max-width: 58ch; margin-top: 4px; }
+  kbd {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--navy);
+    color: var(--parchment);
+    border-radius: 4px;
+    padding: 2px 7px;
+    border-bottom: 2px solid var(--brass-dark);
+  }
+
+  /* ============ uncharted: shadow DOM ============ */
+  .uncharted {
+    background: var(--navy);
+    color: var(--parchment);
+    border-radius: 14px;
+    padding: 52px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .uncharted svg { position: absolute; right: -40px; top: -30px; width: 380px; opacity: 0.5; pointer-events: none; }
+  .uncharted .eyebrow { color: var(--teal); }
+  .uncharted .eyebrow::after { background: var(--teal); }
+  .uncharted h2 { color: var(--parchment); }
+  .uncharted p { color: rgba(247,243,233,0.75); max-width: 58ch; margin-top: 14px; font-size: 15.5px; }
+  .uncharted pre {
+    margin-top: 26px;
+    background: var(--navy-deep);
+    border: 1px solid rgba(192,138,62,0.4);
+    border-radius: 8px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--parchment);
+  }
+  .uncharted pre .c { color: var(--slate); }
+  .uncharted pre .b { color: var(--brass); }
+
+  /* ============ privacy strip ============ */
+  .privacy-strip {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 22px;
+    align-items: center;
+    background: var(--paper);
+    border: 1px solid var(--teal);
+    border-radius: 12px;
+    padding: 26px 30px;
+  }
+  .privacy-strip .dot {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .privacy-strip h3 { font-weight: 600; font-size: 16px; }
+  .privacy-strip p { font-size: 14px; color: var(--slate); }
+  .privacy-strip a.more { font-size: 13.5px; white-space: nowrap; }
+
+  /* ============ footer ============ */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 36px 0 44px;
+  }
+  .foot-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .foot-brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate); }
+  .foot-brand img { width: 26px; height: 26px; }
+  .foot-links { display: flex; gap: 22px; font-size: 13.5px; align-items: center; }
+  .coffee {
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid var(--brass);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+  .coffee:hover { background: rgba(192,138,62,0.12); }
+  .foot-coords {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: var(--slate);
+    opacity: 0.7;
+    margin-top: 14px;
+  }
+
+  /* ============ responsive ============ */
+  @media (max-width: 880px) {
+    .hero-inner { grid-template-columns: 1fr; padding: 64px 0 72px; }
+    .legend-row { grid-template-columns: 1fr; gap: 8px; padding: 20px 22px; }
+    .uncharted { padding: 40px 26px; }
+    .privacy-strip { grid-template-columns: 1fr; text-align: left; }
+    section { padding: 64px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <!-- signature: hand-drawn topographic contours + faint graticule -->
+  <svg class="terrain" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="grat" width="80" height="80" patternUnits="userSpaceOnUse">
+        <path d="M80 0H0V80" fill="none" stroke="#F7F3E9" stroke-opacity="0.045" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="1200" height="620" fill="url(#grat)"/>
+    <g fill="none" stroke="#C08A3E" stroke-width="1.3">
+      <path stroke-opacity="0.20" d="M 840 470 C 760 430 730 350 780 290 C 830 230 950 220 1030 260 C 1110 300 1140 390 1090 450 C 1040 510 920 510 840 470 Z"/>
+      <path stroke-opacity="0.16" d="M 810 500 C 710 450 670 340 735 265 C 800 190 970 180 1070 235 C 1170 290 1195 415 1130 490 C 1065 565 910 550 810 500 Z"/>
+      <path stroke-opacity="0.12" d="M 780 535 C 655 475 610 325 690 235 C 770 145 990 135 1110 205 C 1230 275 1250 445 1165 535 C 1080 625 905 595 780 535 Z"/>
+      <path stroke-opacity="0.09" d="M 750 575 C 600 505 550 305 645 200 C 740 95 1015 85 1155 170 C 1295 255 1310 480 1205 580 C 1100 680 900 645 750 575 Z"/>
+      <path stroke-opacity="0.06" d="M 715 618 C 545 540 490 285 600 165 C 710 45 1040 35 1200 135 C 1360 235 1370 515 1245 625 C 1120 735 885 695 715 618 Z"/>
+      <path stroke-opacity="0.22" d="M 880 440 C 830 415 815 360 850 320 C 885 280 960 275 1010 305 C 1060 335 1075 395 1040 435 C 1005 475 930 465 880 440 Z"/>
+      <path stroke-opacity="0.25" d="M 915 410 C 890 397 882 370 900 350 C 918 330 955 328 980 343 C 1005 358 1012 388 994 408 C 976 428 940 423 915 410 Z"/>
+    </g>
+    <circle cx="948" cy="378" r="3.5" fill="#2FA0A6"/>
+    <g fill="none" stroke="#C08A3E" stroke-width="1">
+      <path stroke-opacity="0.10" d="M -60 520 C 40 470 120 490 180 430 C 240 370 230 290 320 260"/>
+      <path stroke-opacity="0.07" d="M -60 570 C 60 515 155 540 225 470 C 295 400 280 305 385 270"/>
+    </g>
+  </svg>
+
+  <div class="wrap hero-inner">
+    <span class="coords">51.5072° N · 0.1276° W</span>
+    <div>
+      <div class="brand">
+        <img src="assets/icon128.png" alt="" width="56" height="56" />
+        <span class="name">XPath Compass</span>
+      </div>
+      <h1>Every element on the map. <em>Every selector charted.</em></h1>
+      <p class="lede">A Chrome extension for QA and automation engineers. Click any element on any page and get ranked, human-readable XPath and CSS selectors — verified live against the DOM, ready to paste into your framework.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#">Add to Chrome — free</a>
+        <a class="btn btn-ghost" href="#legend">See what it finds</a>
+        <span class="cta-note">No account. No tracking. Runs only on pages where you invoke it.</span>
+      </div>
+    </div>
+    <figure class="plate">
+      <div class="slot">
+        <!-- Replace this div's contents with:
+             <img src="assets/screenshot-panel.png" alt="XPath Compass panel showing ranked selectors for a picked element" />
+        -->
+        Screenshot slot — the results panel over a real page, 1280×880 or similar
+      </div>
+      <figcaption class="plate-caption"><span>Plate I</span><span>The results panel</span></figcaption>
+    </figure>
+  </div>
+</header>
+
+<section id="legend">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Legend</span>
+      <h2>What the compass reads, in ranked order</h2>
+    </div>
+    <div class="legend">
+      <div class="legend-row">
+        <span class="legend-key"><span class="swatch" style="background:#2FA0A6"></span>test-id</span>
+        <div>
+          <h3>Test attributes first</h3>
+          <p><code>data-testid</code>, <code>data-cy</code>, <code>data-qa</code> and friends outrank everything — if your team put an anchor there, that's the selector you get.</p>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span class="legend-key"><span class="swatch" style="background:#5FBF8A"></span>label</span>
+        <div>
+          <h3>Selectors a human can read</h3>
+          <p>Form fields anchor to their visible label — <code>//input[@id = //label[.='Email']/@for]</code> — and buttons to their text. Auto-generated IDs and hashed CSS-in-JS classes are detected and deprioritized.</p>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span class="legend-key"><span class="swatch" style="background:#C08A3E"></span>verified</span>
+        <div>
+          <h3>Checked against the live page</h3>
+          <p>Every candidate is evaluated before you see it. Matches more than one element? You're told, and offered a pinned variant that matches exactly the one you picked. Hover any candidate to see everything it matches.</p>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span class="legend-key"><span class="swatch" style="background:#7EA6D8"></span>copy as</span>
+        <div>
+          <h3>Your framework's syntax, not just a string</h3>
+          <p>Copy any selector as Selenium (Python or Java), Playwright, or Cypress code — plus a Playwright tab with <code>getByRole</code>, <code>getByLabel</code>, and <code>getByTestId</code> locators.</p>
+        </div>
+      </div>
+      <div class="legend-row">
+        <span class="legend-key"><span class="swatch" style="background:#B79BE0"></span>tester</span>
+        <div>
+          <h3>Debug the selector you already have</h3>
+          <p>Paste any XPath or CSS into the panel and watch the live match count, with every match outlined on the page. The fastest answer to "why does CI say NoSuchElementException?"</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Route</span>
+      <h2>Three steps from element to selector</h2>
+    </div>
+    <div class="route">
+      <div class="route-line" aria-hidden="true"></div>
+      <div class="waypoint">
+        <h3>Arm the picker</h3>
+        <p>Click the toolbar icon, press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd>, or right-click any element → <em>Inspect with XPath Compass</em>.</p>
+      </div>
+      <div class="waypoint">
+        <h3>Click what you want</h3>
+        <p>Elements highlight as you hover. Missed by one? Walk to the parent, sibling, or child from the panel — no re-picking.</p>
+      </div>
+      <div class="waypoint">
+        <h3>Copy in your framework</h3>
+        <p>Ranked candidates with honest notes on stability, one Copy button each, in whatever syntax your suite speaks.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="uncharted">
+      <svg viewBox="0 0 400 300" aria-hidden="true">
+        <g fill="none" stroke="#2FA0A6" stroke-width="1.2">
+          <path stroke-opacity="0.35" d="M 200 150 C 170 130 165 95 190 75 C 215 55 265 58 290 80 C 315 102 315 140 288 158 C 261 176 230 170 200 150 Z"/>
+          <path stroke-opacity="0.22" d="M 185 175 C 140 148 132 92 168 62 C 204 32 280 35 318 68 C 356 101 354 158 314 185 C 274 212 230 202 185 175 Z"/>
+          <path stroke-opacity="0.12" d="M 168 202 C 105 165 95 85 145 45 C 195 5 300 10 352 55 C 404 100 400 180 345 215 C 290 250 231 239 168 202 Z"/>
+        </g>
+      </svg>
+      <span class="eyebrow">Uncharted territory</span>
+      <h2>Shadow DOM, where XPath can't go</h2>
+      <p>XPath cannot cross these boundaries — at all — and most tools fail silently there. XPath Compass detects the boundary, tells you plainly, and charts a way through instead: a deep CSS selector for engines that pierce open roots, and a chained JS expression verified against the live page.</p>
+      <pre><span class="c">// picked two boundaries deep</span>
+document.querySelector(<span class="b">'[data-testid="cart"]'</span>)
+  .shadowRoot.querySelector(<span class="b">'inner-panel:nth-of-type(1)'</span>)
+  .shadowRoot.querySelector(<span class="b">'#buy'</span>)</pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="privacy-strip">
+      <div class="dot" aria-hidden="true">◉</div>
+      <div>
+        <h3>Private by design</h3>
+        <p>Runs only on pages where you invoke it (Chrome's activeTab model). No network requests, no analytics, history stored locally in your browser only.</p>
+      </div>
+      <a class="more" href="privacy.html">Read the privacy policy →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span class="foot-brand"><img src="assets/icon48.png" alt="" width="26" height="26" /> XPath Compass</span>
+    <nav class="foot-links">
+      <a href="privacy.html">Privacy</a>
+      <a href="#">Chrome Web Store</a>
+      <a class="coffee" href="https://buymeacoffee.com/TheQASquid" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
+    </nav>
+    <span class="foot-coords">FIX 51.5072° N, 0.1276° W · MADE BY THEQASQUID · © 2026</span>
+  </div>
+</footer>
+
+</body>
+</html>
