@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  :root {
+    --navy: #1B2340; --navy-deep: #141A31; --brass: #C08A3E;
+    --parchment: #F7F3E9; --teal: #2FA0A6;
+    --serif: "Liberation Serif", Georgia, serif;
+    --mono: "Liberation Mono", ui-monospace, monospace;
+  }
+  body { background: #555; display: flex; flex-direction: column; gap: 40px; padding: 40px; }
+
+  .tile {
+    position: relative;
+    background: var(--navy);
+    overflow: hidden;
+    color: var(--parchment);
+  }
+  .tile svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ---------- small tile 440x280 ---------- */
+  #small { width: 440px; height: 280px; }
+  #small .content {
+    position: relative; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; text-align: center;
+  }
+  #small img { width: 92px; height: 92px; }
+  #small .name {
+    font-family: var(--mono);
+    font-size: 17px; font-weight: bold;
+    letter-spacing: 0.32em; text-indent: 0.32em;
+    color: var(--parchment);
+  }
+  #small .tag {
+    font-family: var(--serif); font-style: italic;
+    font-size: 15px; color: var(--brass);
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- marquee 1400x560 ---------- */
+  #marquee { width: 1400px; height: 560px; }
+  #marquee .content {
+    position: relative; height: 100%;
+    display: flex; align-items: center;
+    padding: 0 96px; gap: 64px;
+  }
+  #marquee img { width: 190px; height: 190px; flex: 0 0 auto; }
+  #marquee .name {
+    font-family: var(--mono);
+    font-size: 19px; font-weight: bold;
+    letter-spacing: 0.34em;
+    color: var(--teal);
+    margin-bottom: 18px;
+  }
+  #marquee h1 {
+    font-family: var(--serif);
+    font-weight: normal;
+    font-size: 62px; line-height: 1.08;
+    letter-spacing: -0.005em;
+    max-width: 15ch;
+  }
+  #marquee h1 em { font-style: italic; color: var(--brass); }
+  #marquee .sub {
+    margin-top: 24px;
+    font-family: var(--mono);
+    font-size: 17px; letter-spacing: 0.06em;
+    color: rgba(247,243,233,0.7);
+  }
+  #marquee .sub b { color: var(--teal); font-weight: normal; }
+</style>
+</head>
+<body>
+
+<div class="tile" id="small">
+  <svg class="bg" viewBox="0 0 440 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="g1" width="44" height="44" patternUnits="userSpaceOnUse">
+        <path d="M44 0H0V44" fill="none" stroke="#F7F3E9" stroke-opacity="0.04" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="440" height="280" fill="url(#g1)"/>
+    <g fill="none" stroke="#C08A3E">
+      <path stroke-opacity="0.20" stroke-width="1.1" d="M 340 210 C 305 192 295 155 318 130 C 341 105 393 103 425 122 C 457 141 465 182 442 207 C 419 232 375 228 340 210 Z"/>
+      <path stroke-opacity="0.13" stroke-width="1.1" d="M 326 232 C 278 208 265 152 296 118 C 327 84 402 81 445 107 C 488 133 496 190 465 224 C 434 258 374 256 326 232 Z"/>
+      <path stroke-opacity="0.08" stroke-width="1.1" d="M 310 256 C 248 226 233 148 273 106 C 313 64 410 60 464 92 C 518 124 527 200 488 242 C 449 284 372 286 310 256 Z"/>
+      <path stroke-opacity="0.14" stroke-width="1" d="M -20 240 C 30 214 70 226 100 194 C 130 162 124 118 170 102"/>
+      <path stroke-opacity="0.08" stroke-width="1" d="M -20 268 C 40 236 90 250 126 212 C 162 174 154 124 210 106"/>
+    </g>
+    <circle cx="381" cy="167" r="2.6" fill="#2FA0A6"/>
+  </svg>
+  <div class="content">
+    <img src="assets/logo-512.png" alt="" />
+    <div class="name">XPATH COMPASS</div>
+    <div class="tag">Chart the DOM</div>
+  </div>
+</div>
+
+<div class="tile" id="marquee">
+  <svg class="bg" viewBox="0 0 1400 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="g2" width="70" height="70" patternUnits="userSpaceOnUse">
+        <path d="M70 0H0V70" fill="none" stroke="#F7F3E9" stroke-opacity="0.04" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="1400" height="560" fill="url(#g2)"/>
+    <g fill="none" stroke="#C08A3E" stroke-width="1.3">
+      <path stroke-opacity="0.22" d="M 1090 380 C 1020 345 1000 275 1045 222 C 1090 169 1200 162 1268 200 C 1336 238 1352 318 1307 371 C 1262 424 1160 415 1090 380 Z"/>
+      <path stroke-opacity="0.15" d="M 1065 420 C 968 372 942 268 1005 195 C 1068 122 1230 112 1325 166 C 1420 220 1436 340 1373 413 C 1310 486 1162 468 1065 420 Z"/>
+      <path stroke-opacity="0.09" d="M 1038 462 C 912 402 882 262 963 170 C 1044 78 1256 66 1378 135 C 1500 204 1516 356 1435 448 C 1354 540 1164 522 1038 462 Z"/>
+      <path stroke-opacity="0.05" d="M 1008 505 C 852 432 818 250 918 140 C 1018 30 1288 18 1435 102 C 1582 186 1600 378 1500 488 C 1400 598 1164 578 1008 505 Z"/>
+      <path stroke-opacity="0.26" d="M 1122 345 C 1082 325 1071 283 1098 253 C 1125 223 1190 219 1228 242 C 1266 265 1276 312 1249 342 C 1222 372 1162 365 1122 345 Z"/>
+      <path stroke-opacity="0.10" d="M -40 460 C 80 410 180 430 255 360 C 330 290 318 200 430 168"/>
+      <path stroke-opacity="0.06" d="M -40 515 C 100 452 215 472 300 386 C 385 300 372 196 500 160"/>
+    </g>
+    <circle cx="1175" cy="296" r="3.4" fill="#2FA0A6"/>
+  </svg>
+  <div class="content">
+    <img src="assets/logo-512.png" alt="" />
+    <div>
+      <div class="name">XPATH COMPASS</div>
+      <h1>Every element on the map. <em>Every selector charted.</em></h1>
+      <div class="sub">XPath · CSS · Playwright locators — <b>verified live, shadow DOM included</b></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
