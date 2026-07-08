@@ -179,6 +179,7 @@
     line-height: 1.5;
   }
   .plate .slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+  .plate .slot:has(img) { border: none; padding: 0; }
 
   /* ============ legend: features ============ */
   section { padding: 84px 0; }
@@ -419,7 +420,10 @@
     </div>
     <figure class="plate">
       <div class="slot">
+        <!-- Replace this div's contents with:
              <img src="assets/screenshot-panel.png" alt="XPath Compass panel showing ranked selectors for a picked element" />
+        -->
+        Screenshot slot — the results panel over a real page, 1280×880 or similar
       </div>
       <figcaption class="plate-caption"><span>Plate I</span><span>The results panel</span></figcaption>
     </figure>
@@ -535,7 +539,7 @@ document.querySelector(<span class="b">'[data-testid="cart"]'</span>)
     <span class="foot-brand"><img src="assets/icon48.png" alt="" width="26" height="26" /> XPath Compass</span>
     <nav class="foot-links">
       <a href="privacy.html">Privacy</a>
-      <a href="https://chromewebstore.google.com/detail/xpath-compass/pbimjhfcfnidbdjpcggpapebkmmedjpl">Chrome Web Store</a>
+      <a href="#">Chrome Web Store</a>
       <a class="coffee" href="https://buymeacoffee.com/TheQASquid" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
     </nav>
     <span class="foot-coords">FIX 51.5072° N, 0.1276° W · MADE BY THEQASQUID · © 2026</span>
